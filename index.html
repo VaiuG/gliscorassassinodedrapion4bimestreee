@@ -1,0 +1,109 @@
+const express = require('express');
+const app = express();
+const PORT = 3000;
+
+const numeroSecreto = Math.floor(Math.random() * 100) + 1;
+let tentativas = 0;
+
+app.use(express.urlencoded({ extended: true }));
+
+function renderPagina({ palpite = null, mensagem = '', acertou = false } = {}) {
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Adivinhe o Número</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 480px;
+      margin: 60px auto;
+      padding: 0 20px;
+      line-height: 1.5;
+    }
+    form {
+      display: flex;
+      gap: 8px;
+      margin: 16px 0;
+    }
+    input[type="number"] {
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+    }
+    button {
+      padding: 10px 18px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .resposta {
+      margin-top: 20px;
+      padding: 14px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: #f9f9f9;
+    }
+  </style>
+</head>
+<body>
+  <h1>Adivinhe o Número</h1>
+  <p>Eu tava pensando em um número entre <strong>1</strong> e <strong>100</strong>. Duvido você acertar!</p>
+
+  <form action="/" method="POST">
+    <input
+      type="number"
+      name="palpite"
+      min="1"
+      max="100"
+      required
+      placeholder="Digite seu palpite (1 a 100)"
+      ${palpite !== null ? `value="${palpite}"` : ''}
+    />
+    <button type="submit">Enviar palpite</button>
+  </form>
+
+  ${
+    palpite !== null
+      ? `
+    <div class="resposta">
+      <p><strong>Seu palpite:</strong> ${palpite}</p>
+      <p><strong>Resultado:</strong> ${mensagem}</p>
+      <p><strong>Tentativas:</strong> ${tentativas}</p>
+      ${acertou ? '<p>Parabéns! Você acertou o número escolhido pelo servidor.</p>' : ''}
+    </div>
+  `
+      : ''
+  }
+</body>
+</html>`;
+}
+
+app.get('/', (req, res) => {
+  res.send(renderPagina());
+});
+
+app.post('/', (req, res) => {
+  const palpite = Number(req.body.palpite);
+  tentativas += 1;
+
+  let mensagem = '';
+  let acertou = false;
+
+  if (Number.isNaN(palpite)) {
+    mensagem = 'Por favor, digite algo posssível.';
+  } else if (palpite > numeroSecreto) {
+    mensagem = 'Tenta um número menor.';
+  } else if (palpite < numeroSecreto) {
+    mensagem = 'Tenta um número maior.';
+  } else {
+    mensagem = 'Boaaaaaa! Acertou!';
+    acertou = true;
+  }
+
+  res.send(renderPagina({ palpite, mensagem, acertou }));
+});
+
+app.listen(PORT, () => {
+  console.log(`Servidor rodando em http://localhost:${PORT}`);
+});
